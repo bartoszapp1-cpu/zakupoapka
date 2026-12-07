@@ -1,6 +1,7 @@
 # AI Deal Hunter
 
-> **Nie znasz się na programowaniu? Zacznij od [START.md](START.md).**
+> **Najprostsza wersja: [Asystent okazji](asystent/CZYTAJ-MNIE.txt) w folderze `asystent/`** – jeden plik do kliknięcia, alerty na WhatsApp.
+> Reszta repozytorium (panel, baza, Docker) to wersja rozbudowana, nie jest potrzebna do startu.
 
 Osobisty asystent zakupowy na polski rynek. Monitoruje oferty, zapisuje historię cen,
 ocenia okazje w skali 0–100 i wysyła alerty (Telegram / e-mail) tylko wtedy, gdy oferta

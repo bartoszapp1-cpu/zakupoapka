@@ -1,0 +1,14 @@
+# USTAWIENIA – uzupełnij i zapisz (Ctrl+S).
+#
+# WhatsApp (darmowy CallMeBot, 2 minuty):
+#  1. Wejdź na https://www.callmebot.com/?p=4333 i dodaj do kontaktów w telefonie numer bota podany na tej stronie.
+#  2. Wyślij do tego kontaktu na WhatsApp wiadomość:  I allow callmebot to send me messages
+#  3. Bot odpisze Ci klucz (APIKEY). Wpisz go poniżej razem ze swoim numerem (z +48).
+WHATSAPP_NUMER=
+WHATSAPP_KLUCZ=
+
+# Minimalny zysk na czysto (zł), od którego przychodzi alert
+MIN_ZYSK=300
+
+# Jak często sprawdzać nowe promocje (minuty, minimum 10)
+CO_ILE_MINUT=30

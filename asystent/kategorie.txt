@@ -1,0 +1,7 @@
+# CO ASYSTENT SAM WYSZUKUJE – słowa po przecinku. Możesz dopisywać i usuwać.
+# Alert przyjdzie tylko, gdy po wszystkich kosztach i podatku zarobisz co najmniej MIN_ZYSK (ustawienia.txt).
+telefony: iphone, samsung galaxy, galaxy s24, galaxy s25, galaxy z, pixel, xiaomi, redmi, poco, oneplus, motorola edge, smartfon
+laptopy: laptop, macbook, thinkpad, notebook, ultrabook, zenbook, vivobook, ideapad, legion, rog, surface
+akcesoria i mała elektronika: ipad, tablet, airpods, sluchawki, apple watch, smartwatch, galaxy watch, garmin, kindle, nintendo switch, steam deck, gopro, dji, aparat, obiektyw, dysk ssd, karta graficzna
+# Promocje z tymi słowami są pomijane (części i drobiazgi, które nie dadzą 300 zł zysku)
+pomin: etui, szklo, folia, kabel, pasek, case, obudowa, uchwyt, naklejka, czesci, uszkodzony, wymiana, abonament, ratalnie

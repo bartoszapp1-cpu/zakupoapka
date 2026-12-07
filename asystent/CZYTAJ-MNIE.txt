@@ -1,0 +1,22 @@
+ASYSTENT OKAZJI – jak to działa
+
+Asystent co 30 minut sprawdza nowe promocje ze wszystkich sklepów (zgłaszane na Pepper.pl:
+Allegro, Lidl, Media Expert, x-kom, Amazon i setki innych). Szuka telefonów, laptopów
+i małej elektroniki (lista w kategorie.txt). Dla każdej promocji liczy ostrożnie, ile zarobisz
+po odsprzedaży na OLX: odejmuje utratę wartości, negocjacje, wysyłkę i podatek.
+Na WhatsApp pisze TYLKO, gdy zysk na czysto to co najmniej 300 zł (MIN_ZYSK w ustawienia.txt).
+
+PLIKI
+- ustawienia.txt  – numer i klucz WhatsApp, minimalny zysk, jak często sprawdzać
+- kategorie.txt   – czego asystent szuka i co pomija
+- produkty.txt    – (opcjonalnie) konkretne modele z Twoją ceną odsprzedaży
+- dziennik.txt    – co asystent sprawdził i dlaczego coś pominął
+
+WAŻNE
+- Komputer musi być włączony, a okno asystenta otwarte (może być zminimalizowane).
+- Alert to sygnał, nie gwarancja. Przed zakupem sprawdź na OLX, za ile NAPRAWDĘ sprzedają się
+  takie same sztuki, i przeczytaj komentarze pod promocją na Pepper.
+- Ogłoszeń prywatnych z OLX/Allegro asystent nie przeszukuje (regulaminy na to nie pozwalają).
+  Do nich ustaw powiadomienia w aplikacjach OLX i Allegro.
+- Sprzedaż w ciągu 6 miesięcy od zakupu = podatek od zysku (asystent go odejmuje).
+  Powyżej 30 sprzedaży lub ok. 2000 euro rocznie platforma zgłasza Cię do urzędu skarbowego.

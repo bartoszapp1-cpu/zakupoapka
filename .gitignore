@@ -7,3 +7,5 @@ venv/
 *.log
 backups/
 .DS_Store
+dziennik.txt
+widziane.json
