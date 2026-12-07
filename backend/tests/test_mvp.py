@@ -42,3 +42,33 @@ def test_full_demo_flow(client):
     assert client.post("/alerts/test").json()["wyniki"][-1]["channel"] == "log"
     assert client.delete(f"/products/{pid}").status_code == 204
     assert client.post(f"/products/{pid}/scan").status_code == 404
+
+
+def test_params_and_whatsapp_settings(client, monkeypatch):
+    from app.modules.notification_service import sender
+    calls = []
+    monkeypatch.setattr(sender, "_whatsapp", lambda phone, key, text: calls.append((phone, key, text)))
+
+    pid = client.post("/products", json={"nazwa": "Odkurzacz ABC", "min_rabat_proc": 50}).json()["id"]
+    client.post(f"/products/{pid}/scan")
+    promo = client.post(f"/products/{pid}/scan", params={"demo_okazja": True}).json()
+    best = max(promo["oferty"], key=lambda o: o["ocena"])
+    assert best["ocena"] >= 60 and best["rabat_proc"] < 50 and not best["alert"]  # rabat za mały
+
+    assert client.put(f"/products/{pid}", json={"nazwa": "Odkurzacz ABC", "min_rabat_proc": 20,
+                                                "pomijaj_slowa": "uszkodzony"}).status_code == 200
+    p = client.get("/products").json()[0]
+    assert p["min_rabat_proc"] == 20 and p["pomijaj_slowa"] == "uszkodzony"
+
+    s = client.put("/settings", json={"whatsapp_telefon": "+48 600 100 200", "whatsapp_klucz": "123456"}).json()
+    assert s == {"whatsapp_telefon": "+48600100200", "whatsapp_klucz_ustawiony": True,
+                 "telegram_wlaczony": False, "email_wlaczony": False}
+    assert "123456" not in client.get("/settings").text
+    promo = client.post(f"/products/{pid}/scan", params={"demo_okazja": True}).json()
+    best = max(promo["oferty"], key=lambda o: o["ocena"])
+    assert best["alert"] and "whatsapp" in best["kanaly"]
+    assert calls and calls[-1][:2] == ("+48600100200", "123456") and "Odkurzacz ABC" in calls[-1][2]
+
+    client.put(f"/products/{pid}", json={"nazwa": "Odkurzacz ABC", "pomijaj_slowa": "odkurzacz"})
+    assert client.post(f"/products/{pid}/scan").json()["oferty"] == []  # wszystko pominięte
+    assert client.put("/settings", json={"whatsapp_klucz": "-"}).json()["whatsapp_klucz_ustawiony"] is False

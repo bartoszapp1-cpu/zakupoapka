@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import smtplib
+import urllib.parse
 import urllib.request
 from email.message import EmailMessage
 
@@ -20,6 +21,15 @@ def _telegram(s: Settings, text: str) -> None:
     urllib.request.urlopen(req, timeout=10).read()
 
 
+def _whatsapp(phone: str, apikey: str, text: str) -> None:
+    """WhatsApp przez CallMeBot (darmowe, tylko wiadomości do siebie)."""
+    q = urllib.parse.urlencode({"phone": phone, "text": text[:1500], "apikey": apikey})
+    with urllib.request.urlopen(f"https://api.callmebot.com/whatsapp.php?{q}", timeout=20) as r:
+        body = r.read().decode("utf-8", "replace")
+    if r.status != 200 or "ERROR" in body.upper():
+        raise RuntimeError(f"CallMeBot: {body[:200]}")
+
+
 def _email(s: Settings, text: str) -> None:
     msg = EmailMessage()
     msg["Subject"] = "AI Deal Hunter – alert"
@@ -33,10 +43,16 @@ def _email(s: Settings, text: str) -> None:
         smtp.send_message(msg)
 
 
-def send(s: Settings, text: str) -> list[dict]:
-    """Wysyła tekst wszystkimi skonfigurowanymi kanałami. Zwraca wynik dla każdego kanału."""
+def send(s: Settings, text: str, app_settings: dict | None = None) -> list[dict]:
+    """Wysyła tekst wszystkimi skonfigurowanymi kanałami. Zwraca wynik dla każdego kanału.
+
+    `app_settings` – ustawienia z panelu (tabela app_settings), np. numer i klucz WhatsApp.
+    """
     results = []
     channels = []
+    a = app_settings or {}
+    if a.get("whatsapp_phone") and a.get("whatsapp_apikey"):
+        channels.append(("whatsapp", lambda _s, t: _whatsapp(a["whatsapp_phone"], a["whatsapp_apikey"], t)))
     if s.telegram_bot_token and s.telegram_chat_id:
         channels.append(("telegram", _telegram))
     if s.smtp_host and s.alert_email_to:

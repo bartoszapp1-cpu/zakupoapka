@@ -97,7 +97,16 @@ Otwórz **http://localhost:8000/panel**. Panel jest dopasowany do telefonu; z te
 2. Kliknij **Skanuj teraz**. Pierwszy skan dopisuje 90 dni historii demo i pokazuje wykres.
 3. Kliknij **Symuluj okazję (demo)**. Sklep Demo A obniża cenę o 28%, ocena rośnie powyżej 90 i pojawia się ALERT.
 4. Pod każdą ofertą rozwiń **Dlaczego taka ocena?**, żeby zobaczyć uzasadnienie.
-5. **Wyślij alert testowy** sprawdza Telegram / e-mail (jeśli są ustawione w `.env`).
+5. **Wyślij alert testowy** sprawdza powiadomienia.
+
+### 6. Alerty na WhatsApp (za darmo)
+
+W panelu, w karcie **Powiadomienia**, rozwiń „Jak zdobyć klucz” i wykonaj 3 kroki (CallMeBot, darmowe
+wiadomości tylko do siebie). Wpisz numer i klucz, kliknij **Zapisz WhatsApp**, potem **Wyślij alert testowy**.
+Klucz jest zapisany tylko w Twojej bazie, nigdy w repozytorium.
+
+Parametry wyszukiwania każdego produktu zmienisz w **Ustawienia wyszukiwania i alertów**: cena maksymalna,
+próg oceny, minimalny rabat od typowej ceny i słowa, przy których oferta jest pomijana.
 
 Te same funkcje są dostępne w API pod http://localhost:8000/docs:
 

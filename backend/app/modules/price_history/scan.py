@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from app.config import Settings
+from app.db import get_app_settings
 from app.modules.deal_engine.scoring import Observation, Offer, ScoringConfig, score_offer
 from app.modules.notification_service import sender
 from app.modules.source_connectors import demo
@@ -101,9 +102,14 @@ def scan_product(conn: Connection, settings: Settings, tracked_id: int,
                         level_worth_check=settings.alert_threshold)
     threshold = tp["alert_threshold"]
     max_price = tp["max_price_grosze"]
+    min_discount = float(tp["min_discount_pct"]) if tp["min_discount_pct"] is not None else None
+    excluded = [w.strip().lower() for w in (tp["exclude_words"] or "").split(",") if w.strip()]
+    app_settings = get_app_settings(conn)
 
     results = []
     for o, oid in zip(today, offer_ids):
+        if any(w in o.title.lower() for w in excluded):
+            continue  # oferta zawiera słowo z listy "pomijaj"
         obs_id = _insert_observation(conn, oid, now, o)
         market = [x.price_grosze + x.shipping_grosze for x in today if x is not o]
         offer = Offer(price_grosze=o.price_grosze, shipping_grosze=o.shipping_grosze, observed_at=now,
@@ -120,13 +126,17 @@ def scan_product(conn: Connection, settings: Settings, tracked_id: int,
             ref=json.dumps(r.reference_prices, default=str), f=list(r.flags), e=explanation)["id"]
 
         total = o.price_grosze + o.shipping_grosze
-        alert = r.alert_eligible and r.score >= threshold and (max_price is None or total <= max_price)
+        ref = r.reference_prices.get("baseline_grosze") or r.reference_prices.get("market_median_grosze")
+        discount = round((ref - total) / ref * 100, 1) if ref else None
+        alert = (r.alert_eligible and r.score >= threshold and (max_price is None or total <= max_price)
+                 and (min_discount is None or (discount is not None and discount >= min_discount)))
         sent = []
         if alert:
             msg = (f"[DEMO] Okazja {r.score}/100 ({r.level}): {o.title}\n"
-                   f"Cena z dostawą: {total / 100:.2f} zł – {demo.DEMO_MERCHANTS[o.merchant_index][0]}\n"
+                   f"Cena z dostawą: {total / 100:.2f} zł" + (f" (−{discount:.0f}% od typowej)" if discount else "")
+                   + f" – {demo.DEMO_MERCHANTS[o.merchant_index][0]}\n"
                    f"{o.url}\n{explanation}")
-            sent = sender.send(settings, msg)
+            sent = sender.send(settings, msg, app_settings)
             for s in sent:
                 conn.execute(text("INSERT INTO alerts (deal_score_id, channel, status, message, error) "
                                   "VALUES (:d, :ch, :st, :m, :e)"),
@@ -134,6 +144,7 @@ def scan_product(conn: Connection, settings: Settings, tracked_id: int,
         results.append({
             "sklep": demo.DEMO_MERCHANTS[o.merchant_index][0],
             "cena_z_dostawa_zl": round(total / 100, 2),
+            "rabat_proc": discount,
             "ocena": r.score, "poziom": r.level, "pewnosc": round(r.confidence, 2),
             "flagi": r.flags, "uzasadnienie": r.explanation,
             "alert": alert, "kanaly": [s["channel"] for s in sent if s["status"] == "sent"],

@@ -52,6 +52,7 @@ CREATE TABLE tracked_products (
     max_price_grosze BIGINT CHECK (max_price_grosze > 0),
     min_discount_pct NUMERIC(5,2) CHECK (min_discount_pct BETWEEN 0 AND 100),
     alert_threshold SMALLINT NOT NULL DEFAULT 60 CHECK (alert_threshold BETWEEN 0 AND 100),
+    exclude_words   TEXT,                                -- słowa oddzielone przecinkami; oferta z nimi jest pomijana
     is_active       BOOLEAN NOT NULL DEFAULT true,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -127,3 +128,10 @@ CREATE TABLE alerts (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX alerts_score_idx ON alerts (deal_score_id);
+
+-- Ustawienia zmieniane w panelu (np. numer WhatsApp). Klucze API widoczne tylko w bazie, nigdy w repozytorium.
+CREATE TABLE app_settings (
+    key             TEXT PRIMARY KEY,
+    value           TEXT NOT NULL,
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);

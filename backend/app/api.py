@@ -20,6 +20,24 @@ class NewProduct(BaseModel):
     nazwa: str = Field(min_length=2, max_length=300, description="Nazwa, model lub słowa kluczowe")
     cena_maks_zl: Optional[float] = Field(default=None, gt=0, description="Alert tylko poniżej tej ceny")
     prog_alertu: Optional[int] = Field(default=None, ge=0, le=100)
+    min_rabat_proc: Optional[float] = Field(default=None, ge=0, le=100,
+                                            description="Alert tylko, gdy cena jest niższa od typowej o tyle %")
+    pomijaj_slowa: Optional[str] = Field(default=None, max_length=500,
+                                         description="Słowa oddzielone przecinkami, np. uszkodzony, etui")
+
+
+class Settings(BaseModel):
+    whatsapp_telefon: Optional[str] = Field(default=None, max_length=20, pattern=r"^\+?[0-9 ]{9,16}$|^$")
+    whatsapp_klucz: Optional[str] = Field(default=None, max_length=100,
+                                          description="Puste = bez zmian; '-' = usuń klucz")
+
+
+def _product_params(p: NewProduct, default_threshold: int) -> dict:
+    return {"q": p.nazwa.strip(),
+            "m": None if p.cena_maks_zl is None else round(p.cena_maks_zl * 100),
+            "t": p.prog_alertu if p.prog_alertu is not None else default_threshold,
+            "d": p.min_rabat_proc,
+            "x": (p.pomijaj_slowa or "").strip() or None}
 
 
 def _zl(grosze):
@@ -31,19 +49,33 @@ def add_product(p: NewProduct) -> dict:
     s = get_settings()
     with db.engine.begin() as conn:
         row = conn.execute(text("""
-            INSERT INTO tracked_products (user_id, query_text, max_price_grosze, alert_threshold)
-            VALUES (:u, :q, :m, :t) RETURNING id"""),
-            {"u": DEMO_USER_ID, "q": p.nazwa.strip(),
-             "m": None if p.cena_maks_zl is None else round(p.cena_maks_zl * 100),
-             "t": p.prog_alertu if p.prog_alertu is not None else s.alert_threshold}).first()
+            INSERT INTO tracked_products (user_id, query_text, max_price_grosze, alert_threshold,
+                                          min_discount_pct, exclude_words)
+            VALUES (:u, :q, :m, :t, :d, :x) RETURNING id"""),
+            {"u": DEMO_USER_ID, **_product_params(p, s.alert_threshold)}).first()
     return {"id": row.id, "nazwa": p.nazwa.strip()}
+
+
+@router.put("/products/{product_id}")
+def edit_product(product_id: int, p: NewProduct) -> dict:
+    """Zmiana parametrów wyszukiwania i alertów."""
+    with db.engine.begin() as conn:
+        n = conn.execute(text("""
+            UPDATE tracked_products SET query_text = :q, max_price_grosze = :m, alert_threshold = :t,
+                   min_discount_pct = :d, exclude_words = :x, updated_at = now()
+            WHERE id = :id AND is_active"""),
+            {"id": product_id, **_product_params(p, get_settings().alert_threshold)}).rowcount
+    if not n:
+        raise HTTPException(404, "Nie ma takiego produktu.")
+    return {"id": product_id, "zapisano": True}
 
 
 @router.get("/products")
 def list_products() -> list[dict]:
     with db.engine.connect() as conn:
         rows = conn.execute(text("""
-            SELECT tp.id, tp.query_text, tp.max_price_grosze, tp.alert_threshold,
+            SELECT tp.id, tp.query_text, tp.max_price_grosze, tp.alert_threshold, tp.min_discount_pct,
+                   tp.exclude_words,
                    (SELECT min(po.total_grosze) FROM price_observations po JOIN offers o ON o.id = po.offer_id
                      WHERE o.variant_id = tp.variant_id
                        AND po.observed_at = (SELECT max(observed_at) FROM price_observations po2
@@ -51,7 +83,9 @@ def list_products() -> list[dict]:
                                              WHERE o2.variant_id = tp.variant_id)) AS best_now
             FROM tracked_products tp WHERE tp.is_active ORDER BY tp.id""")).all()
     return [{"id": r.id, "nazwa": r.query_text, "cena_maks_zl": _zl(r.max_price_grosze),
-             "prog_alertu": r.alert_threshold, "najnizsza_cena_teraz_zl": _zl(r.best_now)} for r in rows]
+             "prog_alertu": r.alert_threshold,
+             "min_rabat_proc": None if r.min_discount_pct is None else float(r.min_discount_pct),
+             "pomijaj_slowa": r.exclude_words or "", "najnizsza_cena_teraz_zl": _zl(r.best_now)} for r in rows]
 
 
 @router.delete("/products/{product_id}", status_code=204)
@@ -105,11 +139,47 @@ def deals(limit: int = 20, product_id: Optional[int] = None) -> list[dict]:
              "uzasadnienie": r.explanation.split("\n"), "czas": r.computed_at.isoformat()} for r in rows]
 
 
+def _settings_view(a: dict) -> dict:
+    s = get_settings()
+    return {"whatsapp_telefon": a.get("whatsapp_phone", ""),
+            "whatsapp_klucz_ustawiony": bool(a.get("whatsapp_apikey")),
+            "telegram_wlaczony": bool(s.telegram_bot_token and s.telegram_chat_id),
+            "email_wlaczony": bool(s.smtp_host and s.alert_email_to)}
+
+
+@router.get("/settings")
+def read_settings() -> dict:
+    """Ustawienia powiadomień. Klucz WhatsApp nigdy nie jest zwracany."""
+    with db.engine.connect() as conn:
+        return _settings_view(db.get_app_settings(conn))
+
+
+@router.put("/settings")
+def save_settings(body: Settings) -> dict:
+    with db.engine.begin() as conn:
+        def put(k, v):
+            if v:
+                conn.execute(text("""INSERT INTO app_settings (key, value) VALUES (:k, :v)
+                    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()"""),
+                             {"k": k, "v": v})
+            else:
+                conn.execute(text("DELETE FROM app_settings WHERE key = :k"), {"k": k})
+        if body.whatsapp_telefon is not None:
+            put("whatsapp_phone", body.whatsapp_telefon.replace(" ", ""))
+        if body.whatsapp_klucz == "-":
+            put("whatsapp_apikey", None)
+        elif body.whatsapp_klucz:
+            put("whatsapp_apikey", body.whatsapp_klucz.strip())
+        return _settings_view(db.get_app_settings(conn))
+
+
 @router.post("/alerts/test")
 def test_alert() -> dict:
     """Wysyła wiadomość testową wszystkimi skonfigurowanymi kanałami."""
     msg = "AI Deal Hunter: alert testowy. Jeśli to widzisz, powiadomienia działają."
-    results = sender.send(get_settings(), msg)
+    with db.engine.connect() as conn:
+        a = db.get_app_settings(conn)
+    results = sender.send(get_settings(), msg, a)
     with db.engine.begin() as conn:
         for r in results:
             conn.execute(text("INSERT INTO alerts (channel, status, message, error) VALUES (:c, :s, :m, :e)"),

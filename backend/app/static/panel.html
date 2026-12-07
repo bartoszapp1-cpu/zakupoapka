@@ -96,6 +96,14 @@
            opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
   #toast.show { opacity: 1; }
   a { color: var(--accent); }
+  details.more { margin-top: 10px; }
+  details.more > summary { font-size: 14px; }
+  ol.steps { font-size: 13px; color: var(--muted); padding-left: 18px; margin: 6px 0 0; }
+  ol.steps li { margin-bottom: 4px; }
+  .status { font-size: 13px; margin-top: 8px; }
+  .status.on { color: var(--good); } .status.off { color: var(--muted); }
+  .box { background: var(--bg); border-radius: 10px; padding: 12px; margin-top: 14px; }
+  .box h3 { font-size: 14px; margin: 0; }
 </style>
 </head>
 <body>
@@ -127,13 +135,36 @@
             <input id="fThr" type="number" min="0" max="100" inputmode="numeric" placeholder="domyślny">
           </div>
         </div>
+        <details class="more"><summary>Więcej opcji</summary>
+          <label for="fDisc">Minimalny rabat od typowej ceny (%)</label>
+          <input id="fDisc" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="np. 15">
+          <label for="fExcl">Pomijaj oferty ze słowami (po przecinku)</label>
+          <input id="fExcl" maxlength="500" placeholder="np. uszkodzony, etui, używany">
+        </details>
         <button class="full" type="submit">Dodaj do obserwowanych</button>
       </form>
     </section>
 
     <section class="card" id="cardNotify">
       <h2>Powiadomienia</h2>
-      <p class="hint" style="margin-top:0">Wysyła wiadomość próbną na Telegram lub e-mail (jeśli ustawione w pliku .env). Zawsze trafia też do logu.</p>
+      <h3 style="font-size:14px;margin:0">WhatsApp</h3>
+      <div class="status off" id="waStatus">sprawdzam…</div>
+      <details class="more" id="waHelp"><summary>Jak zdobyć klucz (2 minuty, za darmo)</summary>
+        <ol class="steps">
+          <li>Wejdź na <a href="https://www.callmebot.com/?p=4333" target="_blank" rel="noopener">stronę CallMeBot</a> i dodaj do kontaktów w telefonie podany tam numer bota.</li>
+          <li>Wyślij do tego kontaktu na WhatsApp wiadomość: <b>I allow callmebot to send me messages</b></li>
+          <li>Bot odpisze Ci klucz (same cyfry). Wpisz go poniżej razem ze swoim numerem.</li>
+          <li>Jeśli odpowiedź nie przyjdzie w 2 minuty, spróbuj ponownie następnego dnia.</li>
+        </ol>
+      </details>
+      <form id="waForm">
+        <label for="waPhone">Twój numer WhatsApp</label>
+        <input id="waPhone" inputmode="tel" placeholder="+48 600 100 200">
+        <label for="waKey">Klucz od CallMeBot</label>
+        <input id="waKey" inputmode="numeric" autocomplete="off" placeholder="np. 1234567">
+        <button class="full" type="submit">Zapisz WhatsApp</button>
+      </form>
+      <div class="status off" id="otherStatus"></div>
       <button class="secondary full" id="testAlert">Wyślij alert testowy</button>
     </section>
   </div>
@@ -195,7 +226,7 @@ async function loadProducts() {
   ul.innerHTML = products.map((p) => `
     <li data-id="${p.id}" class="${p.id === selected ? "active" : ""}" tabindex="0">
       <div><div class="name">${esc(p.nazwa)}</div>
-        <div class="sub">próg ${p.prog_alertu}${p.cena_maks_zl ? " · maks. " + zl(p.cena_maks_zl) : ""}</div></div>
+        <div class="sub">próg ${p.prog_alertu}${p.cena_maks_zl ? " · maks. " + zl(p.cena_maks_zl) : ""}${p.min_rabat_proc ? " · rabat ≥ " + p.min_rabat_proc + "%" : ""}</div></div>
       <div class="price">${p.najnizsza_cena_teraz_zl == null ? '<span class="sub">nie skanowano</span>' : zl(p.najnizsza_cena_teraz_zl)}</div>
     </li>`).join("");
   ul.querySelectorAll("li[data-id]").forEach((li) => {
@@ -212,7 +243,7 @@ function offerCard(o) {
     <div class="offer-top">
       <div class="score ${scoreClass(o.ocena)}" title="ocena 0–100">${o.ocena}</div>
       <div class="meta"><b>${esc(o.sklep)} · ${zl(o.cena_z_dostawa_zl ?? o.razem_zl)}</b>
-        <span>${esc(o.poziom)} · pewność ${Math.round((o.pewnosc ?? 0) * 100)}%</span></div>
+        <span>${o.rabat_proc ? `−${Math.round(o.rabat_proc)}% od typowej · ` : ""}${esc(o.poziom)} · pewność ${Math.round((o.pewnosc ?? 0) * 100)}%</span></div>
       ${o.alert ? '<span class="badge">ALERT</span>' : ""}
     </div>
     ${flags ? `<div class="flags">${flags}</div>` : ""}
@@ -279,6 +310,24 @@ async function select(id, scroll = false) {
       <button class="secondary" id="bPromo" title="Symuluje obniżkę o 28% w Sklepie Demo A">Symuluj okazję (demo)</button>
       <button class="danger" id="bDel">Przestań obserwować</button>
     </div>
+    <details class="more box" id="editBox"><summary><b>Ustawienia wyszukiwania i alertów</b></summary>
+      <form id="editForm">
+        <label for="eName">Nazwa, model lub słowa kluczowe</label>
+        <input id="eName" required minlength="2" maxlength="300" value="${esc(p.nazwa)}">
+        <div class="row2">
+          <div><label for="eMax">Cena maks. (zł)</label>
+            <input id="eMax" type="number" min="0.01" step="0.01" inputmode="decimal" value="${p.cena_maks_zl ?? ""}" placeholder="bez limitu"></div>
+          <div><label for="eThr">Próg alertu (0–100)</label>
+            <input id="eThr" type="number" min="0" max="100" inputmode="numeric" value="${p.prog_alertu}"></div>
+        </div>
+        <label for="eDisc">Minimalny rabat od typowej ceny (%)</label>
+        <input id="eDisc" type="number" min="0" max="100" step="1" inputmode="numeric" value="${p.min_rabat_proc ?? ""}" placeholder="bez wymagania">
+        <label for="eExcl">Pomijaj oferty ze słowami (po przecinku)</label>
+        <input id="eExcl" maxlength="500" value="${esc(p.pomijaj_slowa)}" placeholder="np. uszkodzony, etui">
+        <p class="hint">Próg alertu: im wyżej, tym rzadsze, ale lepsze okazje. 60 = warte sprawdzenia, 75 = bardzo dobre, 90 = wyjątkowe.</p>
+        <button class="full" type="submit">Zapisz ustawienia</button>
+      </form>
+    </details>
     ${stats(history)}
     <div class="chart-wrap"><h2>Cena z dostawą w czasie</h2>${chart(history, box.clientWidth - 34)}</div>
     <h2 style="margin-top:18px">Ocena ofert z ostatniego skanu</h2>
@@ -290,6 +339,17 @@ async function select(id, scroll = false) {
     const alerts = r.oferty.filter((o) => o.alert).length;
     toast(alerts ? `Znaleziono okazję! Wysłano alert (${alerts}).` : "Skan zakończony. Brak okazji powyżej progu.");
     await loadProducts(); await select(id);
+  };
+  $("#editForm").onsubmit = (e) => {
+    e.preventDefault();
+    busy(e.target.querySelector("button"), async () => {
+      const body = {nazwa: $("#eName").value.trim(), prog_alertu: parseInt($("#eThr").value || "60", 10),
+                    pomijaj_slowa: $("#eExcl").value};
+      if ($("#eMax").value) body.cena_maks_zl = parseFloat($("#eMax").value);
+      if ($("#eDisc").value !== "") body.min_rabat_proc = parseFloat($("#eDisc").value);
+      await api(`/products/${id}`, {method: "PUT", body: JSON.stringify(body)});
+      toast("Zapisano ustawienia."); await loadProducts(); await select(id);
+    });
   };
   $("#bScan").onclick = (e) => busy(e.target, scan(false));
   $("#bPromo").onclick = (e) => busy(e.target, scan(true));
@@ -307,21 +367,49 @@ $("#addForm").onsubmit = (e) => {
     const body = {nazwa: $("#fName").value.trim()};
     if ($("#fMax").value) body.cena_maks_zl = parseFloat($("#fMax").value);
     if ($("#fThr").value !== "") body.prog_alertu = parseInt($("#fThr").value, 10);
+    if ($("#fDisc").value !== "") body.min_rabat_proc = parseFloat($("#fDisc").value);
+    if ($("#fExcl").value.trim()) body.pomijaj_slowa = $("#fExcl").value.trim();
     const r = await api("/products", {method: "POST", body: JSON.stringify(body)});
     e.target.reset(); toast("Dodano. Kliknij „Skanuj teraz”, aby pobrać ceny.");
     await loadProducts(); await select(r.id, true);
   });
 };
 
+function showSettings(st) {
+  const wa = $("#waStatus");
+  const on = st.whatsapp_telefon && st.whatsapp_klucz_ustawiony;
+  wa.textContent = on ? `Włączony: alerty idą na ${st.whatsapp_telefon}` : "Wyłączony. Wpisz numer i klucz poniżej.";
+  wa.className = "status " + (on ? "on" : "off");
+  $("#waPhone").value = st.whatsapp_telefon || "";
+  $("#waKey").placeholder = st.whatsapp_klucz_ustawiony ? "klucz zapisany (wpisz nowy, by zmienić)" : "np. 1234567";
+  $("#waHelp").open = !on;
+  const other = [st.telegram_wlaczony && "Telegram", st.email_wlaczony && "e-mail"].filter(Boolean);
+  $("#otherStatus").textContent = other.length ? `Także: ${other.join(", ")}` : "";
+}
+
+async function loadSettings() { try { showSettings(await api("/settings")); } catch {} }
+
+$("#waForm").onsubmit = (e) => {
+  e.preventDefault();
+  busy(e.target.querySelector("button"), async () => {
+    const body = {whatsapp_telefon: $("#waPhone").value.trim()};
+    if ($("#waKey").value.trim()) body.whatsapp_klucz = $("#waKey").value.trim();
+    showSettings(await api("/settings", {method: "PUT", body: JSON.stringify(body)}));
+    $("#waKey").value = ""; toast("Zapisano. Kliknij „Wyślij alert testowy”, aby sprawdzić.");
+  });
+};
+
+const CH = {whatsapp: "WhatsApp", telegram: "Telegram", email: "e-mail", log: "log"};
 $("#testAlert").onclick = (e) => busy(e.target, async () => {
   const r = await api("/alerts/test", {method: "POST"});
-  const ok = r.wyniki.filter((w) => w.status === "sent").map((w) => w.channel);
-  const bad = r.wyniki.filter((w) => w.status === "failed").map((w) => w.channel);
-  toast(`Wysłano: ${ok.join(", ")}` + (bad.length ? `. Błąd: ${bad.join(", ")}` : "") +
-        (ok.length === 1 ? " (Telegram/e-mail nieustawione)" : ""));
+  const ok = r.wyniki.filter((w) => w.status === "sent" && w.channel !== "log").map((w) => CH[w.channel]);
+  const bad = r.wyniki.filter((w) => w.status === "failed").map((w) => CH[w.channel]);
+  toast(ok.length ? `Wysłano: ${ok.join(", ")}` + (bad.length ? `. Nie udało się: ${bad.join(", ")}` : "")
+                  : bad.length ? `Nie udało się wysłać: ${bad.join(", ")}. Sprawdź numer i klucz.`
+                  : "Brak ustawionych kanałów. Ustaw WhatsApp powyżej.");
 });
 
-loadHealth(); loadProducts();
+loadHealth(); loadProducts(); loadSettings();
 </script>
 </body>
 </html>
