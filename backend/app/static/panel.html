@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Deal Hunter – panel</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #fff; --text: #1d2430; --muted: #667085; --line: #e4e7ec;
+    --accent: #2563eb; --accent-soft: #eaf1ff; --good: #15803d; --good-soft: #e8f6ed;
+    --warn: #b45309; --warn-soft: #fdf3e2; --bad: #b42318; --bad-soft: #fdecea;
+    --s1: #2563eb; --s2: #d97706; --s3: #7c3aed;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1218; --card: #171b23; --text: #e6e9ef; --muted: #98a2b3; --line: #2a303b;
+      --accent: #6ea0ff; --accent-soft: #1b2740; --good: #4ade80; --good-soft: #15281d;
+      --warn: #fbbf24; --warn-soft: #2d2412; --bad: #f87171; --bad-soft: #2f1717;
+      --s1: #6ea0ff; --s2: #fbbf24; --s3: #c4a5ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line);
+           padding: 10px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; margin-right: auto; }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--line); color: var(--muted); white-space: nowrap; }
+  .pill.ok { background: var(--good-soft); color: var(--good); }
+  .pill.err { background: var(--bad-soft); color: var(--bad); }
+  .pill.demo { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+  #side { display: grid; gap: 16px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; gap: 16px;
+         grid-template-columns: 340px 1fr; align-items: start; }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; padding: 12px; }
+    #side { display: contents; }
+    #cardProducts { order: 1; } #detail { order: 2; } #cardAdd { order: 3; } #cardNotify { order: 4; }
+  }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input { width: 100%; padding: 10px 12px; font: inherit; color: var(--text); background: var(--bg);
+          border: 1px solid var(--line); border-radius: 8px; }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer;
+           background: var(--accent); color: #fff; min-height: 42px; }
+  button.secondary { background: var(--accent-soft); color: var(--accent); }
+  button.danger { background: transparent; color: var(--bad); border: 1px solid var(--line); }
+  button:disabled { opacity: .55; cursor: progress; }
+  .full { width: 100%; margin-top: 14px; }
+  .products { list-style: none; margin: 0; padding: 0; }
+  .products li { padding: 12px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between;
+                 gap: 10px; border: 1px solid transparent; }
+  .products li:hover { background: var(--bg); }
+  .products li.active { background: var(--accent-soft); border-color: var(--accent); }
+  .products .name { font-weight: 600; word-break: break-word; }
+  .products .sub { font-size: 12px; color: var(--muted); }
+  .products .price { font-weight: 700; white-space: nowrap; text-align: right; }
+  .empty { color: var(--muted); font-size: 14px; padding: 8px 0; }
+  .detail-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+  .detail-head h2 { font-size: 20px; margin: 0; word-break: break-word; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  @media (max-width: 520px) { .actions button { flex: 1 1 100%; } }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 14px; }
+  .stat { background: var(--bg); border-radius: 8px; padding: 10px 12px; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  .stat .v { font-size: 18px; font-weight: 700; }
+  .chart-wrap { margin-top: 16px; }
+  svg.chart { width: 100%; height: 240px; display: block; }
+  svg.chart text { fill: var(--muted); font-size: 11px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .offers { display: grid; gap: 10px; margin-top: 12px; }
+  .offer { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .offer-top { display: flex; align-items: center; gap: 12px; }
+  .score { min-width: 52px; height: 52px; border-radius: 10px; display: grid; place-items: center;
+           font-weight: 800; font-size: 20px; background: var(--line); color: var(--muted); }
+  .score.l3 { background: var(--good-soft); color: var(--good); }
+  .score.l2 { background: var(--accent-soft); color: var(--accent); }
+  .score.l1 { background: var(--warn-soft); color: var(--warn); }
+  .offer .meta { flex: 1; min-width: 0; }
+  .offer .meta b { display: block; }
+  .offer .meta span { font-size: 13px; color: var(--muted); }
+  .badge { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--good); color: #fff; white-space: nowrap; }
+  details { margin-top: 8px; font-size: 13px; }
+  details summary { cursor: pointer; color: var(--accent); }
+  details ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+  .flags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .flag { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); }
+  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: calc(100% - 24px);
+           background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px;
+           opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
+  #toast.show { opacity: 1; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI Deal Hunter</h1>
+  <span class="pill demo" id="demoPill" hidden>TRYB DEMO</span>
+  <span class="pill" id="health">sprawdzam…</span>
+</header>
+
+<main>
+  <div id="side">
+    <section class="card" id="cardProducts">
+      <h2>Obserwowane produkty</h2>
+      <ul class="products" id="products"><li class="empty">Ładuję…</li></ul>
+    </section>
+
+    <section class="card" id="cardAdd">
+      <h2>Dodaj produkt</h2>
+      <form id="addForm">
+        <label for="fName">Nazwa, model lub słowa kluczowe</label>
+        <input id="fName" required minlength="2" maxlength="300" placeholder="np. Słuchawki Sony WH-1000XM5">
+        <div class="row2">
+          <div>
+            <label for="fMax">Cena maks. (zł)</label>
+            <input id="fMax" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="opcjonalnie">
+          </div>
+          <div>
+            <label for="fThr">Próg alertu (0–100)</label>
+            <input id="fThr" type="number" min="0" max="100" inputmode="numeric" placeholder="domyślny">
+          </div>
+        </div>
+        <button class="full" type="submit">Dodaj do obserwowanych</button>
+      </form>
+    </section>
+
+    <section class="card" id="cardNotify">
+      <h2>Powiadomienia</h2>
+      <p class="hint" style="margin-top:0">Wysyła wiadomość próbną na Telegram lub e-mail (jeśli ustawione w pliku .env). Zawsze trafia też do logu.</p>
+      <button class="secondary full" id="testAlert">Wyślij alert testowy</button>
+    </section>
+  </div>
+
+  <section class="card" id="detail">
+    <p class="empty">Wybierz produkt z listy albo dodaj nowy.</p>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const zl = (v) => v == null ? "—" : v.toLocaleString("pl-PL", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " zł";
+const COLORS = ["var(--s1)", "var(--s2)", "var(--s3)"];
+const FLAGS = {
+  no_market_data: "brak cen z innych sklepów", short_history: "krótka historia", no_history: "brak historii",
+  pre_promo_price_increase: "podwyżka przed promocją", inflated_list_price: "zawyżona cena przekreślona",
+  unverifiable_list_price: "nieweryfikowalna cena przekreślona", unknown_shipping: "nieznany koszt dostawy",
+  unknown_merchant_trust: "nieznana wiarygodność sklepu",
+};
+let products = [], selected = null, lastScan = {};
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 3500);
+}
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, {headers: {"Content-Type": "application/json"}, ...opts});
+  if (!r.ok) {
+    let msg = `Błąd ${r.status}`;
+    try { const j = await r.json(); if (j.detail) msg = typeof j.detail === "string" ? j.detail : "Nieprawidłowe dane w formularzu."; } catch {}
+    throw new Error(msg);
+  }
+  return r.status === 204 ? null : r.json();
+}
+
+async function busy(btn, fn) {
+  const old = btn.textContent; btn.disabled = true; btn.textContent = "Chwila…";
+  try { await fn(); } catch (e) { toast(e.message); } finally { btn.disabled = false; btn.textContent = old; }
+}
+
+async function loadHealth() {
+  const h = $("#health");
+  try {
+    const [info, r] = await Promise.all([api("/"), fetch("/health")]);
+    $("#demoPill").hidden = !info.tryb_demo;
+    const ok = r.ok; h.textContent = ok ? "system działa" : "brak połączenia z bazą";
+    h.className = "pill " + (ok ? "ok" : "err");
+  } catch { h.textContent = "serwer niedostępny"; h.className = "pill err"; }
+}
+
+async function loadProducts() {
+  try { products = await api("/products"); } catch (e) { toast(e.message); products = []; }
+  const ul = $("#products");
+  if (!products.length) { ul.innerHTML = '<li class="empty">Nic jeszcze nie obserwujesz. Dodaj pierwszy produkt poniżej.</li>'; return; }
+  ul.innerHTML = products.map((p) => `
+    <li data-id="${p.id}" class="${p.id === selected ? "active" : ""}" tabindex="0">
+      <div><div class="name">${esc(p.nazwa)}</div>
+        <div class="sub">próg ${p.prog_alertu}${p.cena_maks_zl ? " · maks. " + zl(p.cena_maks_zl) : ""}</div></div>
+      <div class="price">${p.najnizsza_cena_teraz_zl == null ? '<span class="sub">nie skanowano</span>' : zl(p.najnizsza_cena_teraz_zl)}</div>
+    </li>`).join("");
+  ul.querySelectorAll("li[data-id]").forEach((li) => {
+    const go = () => select(+li.dataset.id, true);
+    li.onclick = go; li.onkeydown = (e) => { if (e.key === "Enter") go(); };
+  });
+}
+
+function scoreClass(s) { return s >= 75 ? "l3" : s >= 60 ? "l2" : s >= 40 ? "l1" : ""; }
+
+function offerCard(o) {
+  const flags = (o.flagi || []).map((f) => `<span class="flag">${esc(FLAGS[f] || f)}</span>`).join("");
+  return `<div class="offer">
+    <div class="offer-top">
+      <div class="score ${scoreClass(o.ocena)}" title="ocena 0–100">${o.ocena}</div>
+      <div class="meta"><b>${esc(o.sklep)} · ${zl(o.cena_z_dostawa_zl ?? o.razem_zl)}</b>
+        <span>${esc(o.poziom)} · pewność ${Math.round((o.pewnosc ?? 0) * 100)}%</span></div>
+      ${o.alert ? '<span class="badge">ALERT</span>' : ""}
+    </div>
+    ${flags ? `<div class="flags">${flags}</div>` : ""}
+    <details><summary>Dlaczego taka ocena?</summary>
+      <ul>${(o.uzasadnienie || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>
+  </div>`;
+}
+
+function chart(history, width) {
+  if (!history.length) return '<p class="empty">Brak historii. Kliknij „Skanuj teraz”.</p>';
+  const shops = [...new Set(history.map((h) => h.sklep))];
+  const pts = history.map((h) => ({t: new Date(h.czas).getTime(), v: h.razem_zl, s: h.sklep}));
+  const t0 = Math.min(...pts.map((p) => p.t)), t1 = Math.max(...pts.map((p) => p.t));
+  let v0 = Math.min(...pts.map((p) => p.v)), v1 = Math.max(...pts.map((p) => p.v));
+  const pad = (v1 - v0) * 0.1 || 10; v0 -= pad; v1 += pad;
+  const W = Math.max(280, Math.round(width || 700)), H = 240, L = 62, R = 10, T = 10, B = 26;
+  const x = (t) => L + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (W - L - R);
+  const y = (v) => T + (1 - (v - v0) / (v1 - v0)) * (H - T - B);
+  let g = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = v0 + (v1 - v0) * i / 4, yy = y(v);
+    g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/>` +
+         `<text x="${L - 6}" y="${yy + 4}" text-anchor="end">${Math.round(v)} zł</text>`;
+  }
+  for (let i = 0; i <= 3; i++) {
+    const t = t0 + (t1 - t0) * i / 3;
+    g += `<text x="${x(t)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === 3 ? "end" : "middle"}">${new Date(t).toLocaleDateString("pl-PL", {day: "numeric", month: "short"})}</text>`;
+  }
+  const lines = shops.map((s, i) => {
+    const sp = pts.filter((p) => p.s === s);
+    const last = sp[sp.length - 1];
+    return `<polyline fill="none" stroke="${COLORS[i % 3]}" stroke-width="2" stroke-linejoin="round"
+      points="${sp.map((p) => `${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ")}"/>
+      <circle cx="${x(last.t)}" cy="${y(last.v)}" r="4" fill="${COLORS[i % 3]}"><title>${esc(s)}: ${zl(last.v)}</title></circle>`;
+  }).join("");
+  const legend = shops.map((s, i) => `<span><i style="background:${COLORS[i % 3]}"></i>${esc(s)}</span>`).join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Wykres ceny z dostawą">${g}${lines}</svg>
+    <div class="legend">${legend}</div>`;
+}
+
+function stats(history) {
+  if (!history.length) return "";
+  const totals = history.map((h) => h.razem_zl);
+  const lastT = history[history.length - 1].czas;
+  const now = history.filter((h) => h.czas === lastT).map((h) => h.razem_zl);
+  const sorted = [...totals].sort((a, b) => a - b), med = sorted[Math.floor(sorted.length / 2)];
+  const items = [["Najniższa teraz", zl(Math.min(...now))], ["Mediana 90 dni", zl(med)],
+                 ["Minimum 90 dni", zl(sorted[0])], ["Ostatni skan", new Date(lastT).toLocaleString("pl-PL", {dateStyle: "short", timeStyle: "short"})]];
+  return `<div class="stats">${items.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>`;
+}
+
+async function select(id, scroll = false) {
+  selected = id; loadProducts();
+  const p = products.find((x) => x.id === id); if (!p) return;
+  const box = $("#detail");
+  box.innerHTML = '<p class="empty">Ładuję…</p>';
+  if (scroll && window.matchMedia("(max-width: 860px)").matches) box.scrollIntoView({behavior: "smooth"});
+  const [history, deals] = await Promise.all([api(`/products/${id}/history`), api(`/deals?product_id=${id}&limit=3`)]);
+  const offers = lastScan[id] || deals;
+  box.innerHTML = `
+    <div class="detail-head"><h2>${esc(p.nazwa)}</h2></div>
+    <div class="actions">
+      <button id="bScan">Skanuj teraz</button>
+      <button class="secondary" id="bPromo" title="Symuluje obniżkę o 28% w Sklepie Demo A">Symuluj okazję (demo)</button>
+      <button class="danger" id="bDel">Przestań obserwować</button>
+    </div>
+    ${stats(history)}
+    <div class="chart-wrap"><h2>Cena z dostawą w czasie</h2>${chart(history, box.clientWidth - 34)}</div>
+    <h2 style="margin-top:18px">Ocena ofert z ostatniego skanu</h2>
+    ${offers.length ? `<div class="offers">${offers.map(offerCard).join("")}</div>` : '<p class="empty">Brak ocen. Kliknij „Skanuj teraz”.</p>'}
+    <p class="hint">Ocena 0–100 porównuje cenę z historią i innymi sklepami. Cena przekreślona nigdy nie podnosi oceny.</p>`;
+  const scan = (promo) => async () => {
+    const r = await api(`/products/${id}/scan${promo ? "?demo_okazja=true" : ""}`, {method: "POST"});
+    lastScan[id] = r.oferty;
+    const alerts = r.oferty.filter((o) => o.alert).length;
+    toast(alerts ? `Znaleziono okazję! Wysłano alert (${alerts}).` : "Skan zakończony. Brak okazji powyżej progu.");
+    await loadProducts(); await select(id);
+  };
+  $("#bScan").onclick = (e) => busy(e.target, scan(false));
+  $("#bPromo").onclick = (e) => busy(e.target, scan(true));
+  $("#bDel").onclick = (e) => busy(e.target, async () => {
+    await api(`/products/${id}`, {method: "DELETE"});
+    selected = null; $("#detail").innerHTML = '<p class="empty">Produkt usunięty z obserwowanych.</p>';
+    await loadProducts(); toast("Usunięto z obserwowanych.");
+  });
+}
+
+$("#addForm").onsubmit = (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector("button");
+  busy(btn, async () => {
+    const body = {nazwa: $("#fName").value.trim()};
+    if ($("#fMax").value) body.cena_maks_zl = parseFloat($("#fMax").value);
+    if ($("#fThr").value !== "") body.prog_alertu = parseInt($("#fThr").value, 10);
+    const r = await api("/products", {method: "POST", body: JSON.stringify(body)});
+    e.target.reset(); toast("Dodano. Kliknij „Skanuj teraz”, aby pobrać ceny.");
+    await loadProducts(); await select(r.id, true);
+  });
+};
+
+$("#testAlert").onclick = (e) => busy(e.target, async () => {
+  const r = await api("/alerts/test", {method: "POST"});
+  const ok = r.wyniki.filter((w) => w.status === "sent").map((w) => w.channel);
+  const bad = r.wyniki.filter((w) => w.status === "failed").map((w) => w.channel);
+  toast(`Wysłano: ${ok.join(", ")}` + (bad.length ? `. Błąd: ${bad.join(", ")}` : "") +
+        (ok.length === 1 ? " (Telegram/e-mail nieustawione)" : ""));
+});
+
+loadHealth(); loadProducts();
+</script>
+</body>
+</html>

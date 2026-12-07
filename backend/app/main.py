@@ -3,7 +3,9 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from pathlib import Path
+
+from fastapi.responses import FileResponse, JSONResponse
 
 from app import db
 from app.api import router
@@ -38,6 +40,7 @@ def root() -> dict:
         "nazwa": settings.app_name,
         "wersja": app.version,
         "tryb_demo": settings.demo_mode,
+        "panel": "/panel",
         "dokumentacja": "/docs",
     }
 
@@ -51,3 +54,12 @@ def health() -> JSONResponse:
         "baza_danych": "ok" if db_ok else "brak połączenia",
     }
     return JSONResponse(body, status_code=200 if db_ok else 503)
+
+
+PANEL_FILE = Path(__file__).resolve().parent / "static" / "panel.html"
+
+
+@app.get("/panel", include_in_schema=False)
+def panel() -> FileResponse:
+    """Panel w przeglądarce (komputer i telefon)."""
+    return FileResponse(PANEL_FILE, media_type="text/html; charset=utf-8")

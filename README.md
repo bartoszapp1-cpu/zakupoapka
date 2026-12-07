@@ -39,7 +39,7 @@ deal-hunter/
 │   ├── tests/
 │   ├── Dockerfile
 │   └── requirements.txt
-├── web_app/                  # panel użytkownika (etap 2)
+├── web_app/                  # opis panelu (plik: backend/app/static/panel.html)
 ├── docs/
 │   └── zrodla.md             # kandydaci na źródła danych i ich status
 ├── docker-compose.yml
@@ -89,15 +89,23 @@ Otwórz w przeglądarce:
 
 Albo w terminalu: `docker compose ps` – oba kontenery (`db`, `api`) mają status `healthy`.
 
-### 5. Wypróbuj tryb demo
+### 5. Wypróbuj tryb demo w panelu
 
-Otwórz http://localhost:8000/docs. Każdy endpoint ma przycisk **Try it out** → **Execute**.
+Otwórz **http://localhost:8000/panel**. Panel jest dopasowany do telefonu; z telefonu zadziała po wdrożeniu na serwer (etap 5).
 
-1. `POST /products` – dodaj produkt, np. `{"nazwa": "Słuchawki XYZ-100"}`. Zapamiętaj zwrócone `id`.
-2. `POST /products/{id}/scan` – ręczny skan. Pierwszy skan dopisuje 90 dni historii demo.
-3. `POST /products/{id}/scan` z `demo_okazja = true` – symuluje obniżkę o 28% i pokazuje alert.
-4. `GET /products/{id}/history` – historia cen, `GET /deals` – ostatnie oceny z uzasadnieniem.
-5. `POST /alerts/test` – wiadomość testowa (Telegram / e-mail, jeśli są ustawione w `.env`; zawsze też w logu).
+1. Wpisz nazwę produktu w „Dodaj produkt” i kliknij **Dodaj do obserwowanych**.
+2. Kliknij **Skanuj teraz**. Pierwszy skan dopisuje 90 dni historii demo i pokazuje wykres.
+3. Kliknij **Symuluj okazję (demo)**. Sklep Demo A obniża cenę o 28%, ocena rośnie powyżej 90 i pojawia się ALERT.
+4. Pod każdą ofertą rozwiń **Dlaczego taka ocena?**, żeby zobaczyć uzasadnienie.
+5. **Wyślij alert testowy** sprawdza Telegram / e-mail (jeśli są ustawione w `.env`).
+
+Te same funkcje są dostępne w API pod http://localhost:8000/docs:
+
+- `POST /products` – dodaj produkt, np. `{"nazwa": "Słuchawki XYZ-100"}`. Zapamiętaj zwrócone `id`.
+- `POST /products/{id}/scan` – ręczny skan. Pierwszy skan dopisuje 90 dni historii demo.
+- `POST /products/{id}/scan` z `demo_okazja = true` – symuluje obniżkę o 28% i pokazuje alert.
+- `GET /products/{id}/history` – historia cen, `GET /deals` – ostatnie oceny z uzasadnieniem.
+- `POST /alerts/test` – wiadomość testowa (Telegram / e-mail, jeśli są ustawione w `.env`; zawsze też w logu).
 
 Wszystkie dane demo są oznaczone `[DEMO]` i pochodzą z fikcyjnych sklepów `*.invalid`.
 
@@ -130,7 +138,7 @@ Test całego przepływu na prawdziwej bazie uruchamia się tylko z ustawionym `T
 ## Plan etapów
 
 1. **Fundament** – struktura, Docker Compose, konfiguracja ✓
-2. Lokalny MVP – model danych, API, scoring, tryb demo ✓ (panel web w kolejnym kroku) ← *jesteśmy tutaj*
+2. Lokalny MVP – model danych, API, scoring, tryb demo ✓ i panel web ✓ ← *jesteśmy tutaj*
 3. Integracje źródeł – po jednym, z testem połączenia i dokumentacją warunków
 4. Automatyzacja i alerty – cykliczne skany, raport dzienny, Telegram / e-mail
 5. Wdrożenie 24/7 na VPS – HTTPS, kopie zapasowe, monitoring

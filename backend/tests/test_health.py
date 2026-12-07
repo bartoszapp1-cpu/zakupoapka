@@ -24,3 +24,9 @@ def test_health_503_when_db_down(monkeypatch):
     r = client.get("/health")
     assert r.status_code == 503
     assert r.json()["status"] == "error"
+
+
+def test_panel_served():
+    r = client.get("/panel")
+    assert r.status_code == 200
+    assert "AI Deal Hunter" in r.text and "text/html" in r.headers["content-type"]

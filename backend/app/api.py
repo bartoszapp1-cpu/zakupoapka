@@ -88,15 +88,18 @@ def history(product_id: int) -> list[dict]:
 
 
 @router.get("/deals")
-def deals(limit: int = 20) -> list[dict]:
-    """Najlepsze ostatnie oceny (najwyższy wynik najpierw)."""
+def deals(limit: int = 20, product_id: Optional[int] = None) -> list[dict]:
+    """Ostatnie oceny (najnowsze, w ramach skanu najwyższy wynik najpierw)."""
     with db.engine.connect() as conn:
         rows = conn.execute(text("""
             SELECT ds.score, ds.level, ds.confidence, ds.flags, ds.explanation, ds.computed_at,
                    o.title_raw, o.url, m.name AS sklep, po.total_grosze
             FROM deal_scores ds JOIN price_observations po ON po.id = ds.observation_id
             JOIN offers o ON o.id = po.offer_id JOIN merchants m ON m.id = o.merchant_id
-            ORDER BY ds.computed_at DESC, ds.score DESC LIMIT :l"""), {"l": min(max(limit, 1), 100)}).all()
+            WHERE CAST(:p AS bigint) IS NULL
+               OR o.variant_id = (SELECT variant_id FROM tracked_products WHERE id = CAST(:p AS bigint))
+            ORDER BY ds.computed_at DESC, ds.score DESC LIMIT :l"""),
+            {"l": min(max(limit, 1), 100), "p": product_id}).all()
     return [{"ocena": r.score, "poziom": r.level, "pewnosc": float(r.confidence), "produkt": r.title_raw,
              "sklep": r.sklep, "razem_zl": _zl(r.total_grosze), "link": r.url, "flagi": list(r.flags),
              "uzasadnienie": r.explanation.split("\n"), "czas": r.computed_at.isoformat()} for r in rows]

@@ -1,5 +1,4 @@
-# web_app – panel użytkownika
+# Panel web
 
-Miejsce na responsywny panel webowy (telefon i komputer). Powstanie w etapie 2.
-
-Planowane widoki: Dashboard, Dodaj produkt, Obserwowane, Okazje, Historia, Ustawienia, Status.
+Panel jest prostą stroną HTML bez kroku budowania: `backend/app/static/panel.html`.
+Serwuje go API pod adresem `/panel`. Działa na komputerze i telefonie, obsługuje tryb ciemny.
