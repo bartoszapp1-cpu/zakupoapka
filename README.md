@@ -89,6 +89,18 @@ Otwórz w przeglądarce:
 
 Albo w terminalu: `docker compose ps` – oba kontenery (`db`, `api`) mają status `healthy`.
 
+### 5. Wypróbuj tryb demo
+
+Otwórz http://localhost:8000/docs. Każdy endpoint ma przycisk **Try it out** → **Execute**.
+
+1. `POST /products` – dodaj produkt, np. `{"nazwa": "Słuchawki XYZ-100"}`. Zapamiętaj zwrócone `id`.
+2. `POST /products/{id}/scan` – ręczny skan. Pierwszy skan dopisuje 90 dni historii demo.
+3. `POST /products/{id}/scan` z `demo_okazja = true` – symuluje obniżkę o 28% i pokazuje alert.
+4. `GET /products/{id}/history` – historia cen, `GET /deals` – ostatnie oceny z uzasadnieniem.
+5. `POST /alerts/test` – wiadomość testowa (Telegram / e-mail, jeśli są ustawione w `.env`; zawsze też w logu).
+
+Wszystkie dane demo są oznaczone `[DEMO]` i pochodzą z fikcyjnych sklepów `*.invalid`.
+
 ### Zatrzymanie
 
 ```
@@ -103,6 +115,9 @@ Dane bazy zostają w wolumenie `db_data`. Polecenie `docker compose down -v` **u
 docker compose run --rm api pytest -q
 ```
 
+Test całego przepływu na prawdziwej bazie uruchamia się tylko z ustawionym `TEST_DATABASE_URL`
+(ta baza zostaje wyczyszczona, więc nie podawaj bazy z danymi).
+
 ## Zasady projektu
 
 - Tylko legalne źródła: oficjalne API, feedy, programy partnerskie. Sprawdzamy regulamin i robots.txt.
@@ -114,8 +129,8 @@ docker compose run --rm api pytest -q
 
 ## Plan etapów
 
-1. **Fundament** – struktura, Docker Compose, konfiguracja ← *jesteśmy tutaj*
-2. Lokalny MVP – model danych, migracje, API, panel, scoring, tryb demo
+1. **Fundament** – struktura, Docker Compose, konfiguracja ✓
+2. Lokalny MVP – model danych, API, scoring, tryb demo ✓ (panel web w kolejnym kroku) ← *jesteśmy tutaj*
 3. Integracje źródeł – po jednym, z testem połączenia i dokumentacją warunków
 4. Automatyzacja i alerty – cykliczne skany, raport dzienny, Telegram / e-mail
 5. Wdrożenie 24/7 na VPS – HTTPS, kopie zapasowe, monitoring

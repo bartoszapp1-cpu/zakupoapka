@@ -1,17 +1,35 @@
 """Punkt wejścia API (FastAPI)."""
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from app import db
+from app.api import router
 from app.config import get_settings
 
 settings = get_settings()
+logging.basicConfig(level=settings.log_level)
+log = logging.getLogger("deal_hunter")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        if db.init_schema():
+            log.info("Założono tabele bazy danych.")
+    except Exception as e:  # API ma wstać nawet bez bazy; /health pokaże problem
+        log.error("Nie udało się przygotować bazy: %s", e)
+    yield
 
 app = FastAPI(
     title=settings.app_name,
     description="Osobisty asystent zakupowy: monitoring ofert, historia cen i ocena okazji.",
-    version="0.1.0",
+    version="0.2.0",
+    lifespan=lifespan,
 )
+app.include_router(router)
 
 
 @app.get("/")
