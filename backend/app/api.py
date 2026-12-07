@@ -185,3 +185,60 @@ def test_alert() -> dict:
             conn.execute(text("INSERT INTO alerts (channel, status, message, error) VALUES (:c, :s, :m, :e)"),
                          {"c": r["channel"], "s": r["status"], "m": msg, "e": r["error"]})
     return {"wyniki": results}
+
+
+# --- Ocena zakupu pod odsprzedaż -------------------------------------------------------------
+
+class ResaleRequest(BaseModel):
+    cena_zakupu_zl: float = Field(gt=0)
+    ceny_porownawcze: str = Field(max_length=2000, description="Ceny podobnych ogłoszeń, np. '1500, 1550 zł; 1600'")
+    platforma: str = "olx"
+    koszt_dojazdu_zl: float = Field(default=0, ge=0)
+    koszt_wysylki_sprzedazy_zl: float = Field(default=0, ge=0)
+    stan: str = "uzywany_sprawny"
+    tempo_sprzedazy: str = "srednio"
+    ryzyka: list[str] = []
+    sprzedaz_przed_6_mies: bool = True
+    prowizja_proc: Optional[float] = Field(default=None, ge=0, le=50)
+
+
+def parse_prices(txt: str) -> list[int]:
+    """'1 500 zł, 1550,50; 1600' -> [150000, 155050, 160000]"""
+    import re
+    out = []
+    for part in re.split(r"[;\n]|,(?!\d{1,2}(?:\D|$))", txt):
+        digits = re.sub(r"[^\d,.]", "", part).replace(",", ".")
+        if digits.count(".") > 1:
+            digits = digits.replace(".", "", digits.count(".") - 1)
+        try:
+            v = float(digits)
+        except ValueError:
+            continue
+        if v > 0:
+            out.append(round(v * 100))
+    return out
+
+
+@router.get("/resale/options")
+def resale_options() -> dict:
+    from app.modules.deal_engine import resale
+    return {"platformy": resale.PLATFORMS, "ryzyka": {k: v[2] for k, v in resale.RISKS.items()}}
+
+
+@router.post("/resale/evaluate")
+def resale_evaluate(req: ResaleRequest) -> dict:
+    """Krytyczna ocena, czy zakup pod odsprzedaż się opłaca."""
+    from app.modules.deal_engine.resale import ResaleInput, evaluate
+    g = lambda x: round(x * 100)  # noqa: E731
+    r = evaluate(ResaleInput(
+        cena_zakupu_grosze=g(req.cena_zakupu_zl), ceny_porownawcze_grosze=parse_prices(req.ceny_porownawcze),
+        platforma=req.platforma, koszt_dojazdu_grosze=g(req.koszt_dojazdu_zl),
+        koszt_wysylki_sprzedazy_grosze=g(req.koszt_wysylki_sprzedazy_zl), stan=req.stan,
+        tempo_sprzedazy=req.tempo_sprzedazy, ryzyka=req.ryzyka,
+        sprzedaz_przed_6_mies=req.sprzedaz_przed_6_mies, prowizja_proc=req.prowizja_proc))
+    return {"werdykt": r.werdykt, "zysk_zl": _zl(r.zysk_grosze), "roi_proc": r.roi_proc,
+            "zysk_pesymistyczny_zl": _zl(r.zysk_pesymistyczny_grosze),
+            "maks_cena_zakupu_zl": _zl(r.maks_cena_zakupu_grosze),
+            "spodziewana_cena_sprzedazy_zl": _zl(r.spodziewana_cena_sprzedazy_grosze),
+            "koszty_zl": {k: _zl(v) for k, v in r.koszty.items()},
+            "czerwone_flagi": r.czerwone_flagi, "uzasadnienie": r.uzasadnienie}

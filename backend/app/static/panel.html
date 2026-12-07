@@ -30,13 +30,25 @@
   .pill.ok { background: var(--good-soft); color: var(--good); }
   .pill.err { background: var(--bad-soft); color: var(--bad); }
   .pill.demo { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
-  #side { display: grid; gap: 16px; }
+  #side, #mainCol { display: grid; gap: 16px; }
+  .verdict { border-radius: 10px; padding: 14px; margin-top: 14px; }
+  .verdict .big { font-size: 24px; font-weight: 800; }
+  .v-buy { background: var(--good-soft); color: var(--good); }
+  .v-neg { background: var(--warn-soft); color: var(--warn); }
+  .v-no { background: var(--bad-soft); color: var(--bad); }
+  .v-na { background: var(--line); color: var(--muted); }
+  .checks label { display: flex; gap: 8px; align-items: flex-start; color: var(--text); font-size: 14px; margin: 6px 0; }
+  .checks input { width: auto; margin-top: 3px; }
+  select { width: 100%; padding: 10px 12px; font: inherit; color: var(--text); background: var(--bg);
+           border: 1px solid var(--line); border-radius: 8px; }
+  textarea { width: 100%; padding: 10px 12px; font: inherit; color: var(--text); background: var(--bg);
+             border: 1px solid var(--line); border-radius: 8px; min-height: 64px; resize: vertical; }
   main { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; gap: 16px;
          grid-template-columns: 340px 1fr; align-items: start; }
   @media (max-width: 860px) {
     main { grid-template-columns: 1fr; padding: 12px; }
-    #side { display: contents; }
-    #cardProducts { order: 1; } #detail { order: 2; } #cardAdd { order: 3; } #cardNotify { order: 4; }
+    #side, #mainCol { display: contents; }
+    #flip { order: 0; } #cardProducts { order: 1; } #detail { order: 2; } #cardAdd { order: 3; } #cardNotify { order: 4; }
   }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
   .card h2 { font-size: 15px; margin: 0 0 12px; }
@@ -98,8 +110,8 @@
   a { color: var(--accent); }
   details.more { margin-top: 10px; }
   details.more > summary { font-size: 14px; }
-  ol.steps { font-size: 13px; color: var(--muted); padding-left: 18px; margin: 6px 0 0; }
-  ol.steps li { margin-bottom: 4px; }
+  .steps { font-size: 13px; color: var(--muted); padding-left: 18px; margin: 6px 0 0; }
+  .steps li { margin-bottom: 4px; }
   .status { font-size: 13px; margin-top: 8px; }
   .status.on { color: var(--good); } .status.off { color: var(--muted); }
   .box { background: var(--bg); border-radius: 10px; padding: 12px; margin-top: 14px; }
@@ -169,9 +181,49 @@
     </section>
   </div>
 
+  <div id="mainCol">
+  <section class="card" id="flip">
+    <h2>Czy opłaca się kupić i odsprzedać?</h2>
+    <p class="hint" style="margin-top:0">Wpisz cenę z ogłoszenia i ceny kilku podobnych ofert (ten sam model i stan). Ocena jest celowo ostrożna: liczy prowizje, wysyłkę, podatek i ryzyko.</p>
+    <form id="flipForm">
+      <div class="row2">
+        <div><label for="rBuy">Cena zakupu (zł)</label>
+          <input id="rBuy" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="np. 900"></div>
+        <div><label for="rPlat">Gdzie sprzedasz</label>
+          <select id="rPlat"><option value="olx">OLX</option><option value="allegro_lokalnie">Allegro Lokalnie</option>
+            <option value="allegro">Allegro</option><option value="vinted">Vinted</option></select></div>
+      </div>
+      <label for="rComps">Ceny podobnych ogłoszeń (zł, po przecinku lub w nowych liniach)</label>
+      <textarea id="rComps" required placeholder="np. 1500, 1550, 1600, 1650, 1700"></textarea>
+      <div class="row2">
+        <div><label for="rState">Stan</label>
+          <select id="rState"><option value="nowy">nowy, zafoliowany</option><option value="uzywany_sprawny" selected>używany, sprawny</option>
+            <option value="nieznany">nie wiem / nie sprawdzony</option><option value="uszkodzony">uszkodzony</option></select></div>
+        <div><label for="rSpeed">Jak szybko to się sprzedaje</label>
+          <select id="rSpeed"><option value="szybko">szybko (tydzień)</option><option value="srednio" selected>średnio (1–4 tyg.)</option>
+            <option value="wolno">wolno (ponad miesiąc)</option></select></div>
+      </div>
+      <details class="more"><summary>Koszty i ryzyka</summary>
+        <div class="row2">
+          <div><label for="rTravel">Dojazd / wysyłka przy zakupie (zł)</label>
+            <input id="rTravel" type="number" min="0" step="0.01" inputmode="decimal" value="0"></div>
+          <div><label for="rShip">Wysyłka przy sprzedaży, jeśli Ty płacisz (zł)</label>
+            <input id="rShip" type="number" min="0" step="0.01" inputmode="decimal" value="0"></div>
+        </div>
+        <label for="rFee">Prowizja platformy (%) – puste = szacunek domyślny, sprawdź cennik</label>
+        <input id="rFee" type="number" min="0" max="50" step="0.1" inputmode="decimal" placeholder="domyślnie">
+        <div class="checks" id="rRisks"></div>
+        <div class="checks"><label><input type="checkbox" id="rTax" checked> Sprzedam w ciągu 6 miesięcy od zakupu (wtedy od zysku jest podatek)</label></div>
+      </details>
+      <button class="full" type="submit">Oceń okazję</button>
+    </form>
+    <div id="flipOut"></div>
+  </section>
+
   <section class="card" id="detail">
     <p class="empty">Wybierz produkt z listy albo dodaj nowy.</p>
   </section>
+  </div>
 </main>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -409,7 +461,40 @@ $("#testAlert").onclick = (e) => busy(e.target, async () => {
                   : "Brak ustawionych kanałów. Ustaw WhatsApp powyżej.");
 });
 
-loadHealth(); loadProducts(); loadSettings();
+async function loadResaleOptions() {
+  try {
+    const o = await api("/resale/options");
+    $("#rRisks").innerHTML = Object.entries(o.ryzyka).map(([k, v]) =>
+      `<label><input type="checkbox" value="${k}"> ${esc(v)}</label>`).join("");
+  } catch {}
+}
+
+$("#flipForm").onsubmit = (e) => {
+  e.preventDefault();
+  busy(e.target.querySelector("button"), async () => {
+    const body = {
+      cena_zakupu_zl: parseFloat($("#rBuy").value), ceny_porownawcze: $("#rComps").value,
+      platforma: $("#rPlat").value, stan: $("#rState").value, tempo_sprzedazy: $("#rSpeed").value,
+      koszt_dojazdu_zl: parseFloat($("#rTravel").value || "0"), koszt_wysylki_sprzedazy_zl: parseFloat($("#rShip").value || "0"),
+      ryzyka: [...document.querySelectorAll("#rRisks input:checked")].map((x) => x.value),
+      sprzedaz_przed_6_mies: $("#rTax").checked,
+    };
+    if ($("#rFee").value !== "") body.prowizja_proc = parseFloat($("#rFee").value);
+    const r = await api("/resale/evaluate", {method: "POST", body: JSON.stringify(body)});
+    const cls = {"KUPUJ": "v-buy", "NEGOCJUJ": "v-neg", "NIE KUPUJ": "v-no"}[r.werdykt] || "v-na";
+    const showNums = r.werdykt !== "ZA MAŁO DANYCH" || r.spodziewana_cena_sprzedazy_zl;
+    $("#flipOut").innerHTML = `<div class="verdict ${cls}"><div class="big">${esc(r.werdykt)}</div>
+      ${showNums ? `<div>Zysk na czysto: <b>${zl(r.zysk_zl)}</b> (${r.roi_proc}%) · w złym scenariuszu: <b>${zl(r.zysk_pesymistyczny_zl)}</b></div>
+      <div>Maksymalna cena zakupu: <b>${zl(r.maks_cena_zakupu_zl)}</b></div>` : ""}</div>
+      ${showNums ? `<div class="stats">
+        <div class="stat"><div class="k">Realna cena sprzedaży</div><div class="v">${zl(r.spodziewana_cena_sprzedazy_zl)}</div></div>
+        <div class="stat"><div class="k">Prowizja</div><div class="v">${zl(r.koszty_zl.prowizja)}</div></div>
+        <div class="stat"><div class="k">Podatek</div><div class="v">${zl(r.koszty_zl.podatek)}</div></div></div>` : ""}
+      <ul class="steps" style="margin-top:10px">${r.uzasadnienie.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  });
+};
+
+loadHealth(); loadProducts(); loadSettings(); loadResaleOptions();
 </script>
 </body>
 </html>
