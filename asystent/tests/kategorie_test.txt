@@ -1,0 +1,3 @@
+# stała lista tylko do testów (niezależna od kategorie.txt)
+testowe: iphone, galaxy s24, legion, airpods
+pomin: etui
