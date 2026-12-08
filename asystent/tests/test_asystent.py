@@ -10,13 +10,15 @@ RSS = """<?xml version="1.0"?><rss xmlns:pepper="http://www.pepper.com/rss"><cha
 <item><title>Słuchawki AirPods Pro 2</title><link>https://x/8</link><pepper:merchant name="Amazon" price="799zł"/></item>
 </channel></rss>"""
 
+KAT = Path(__file__).with_name("kategorie_test.txt")
+
 def run(tmp_path, prods_txt):
     (tmp_path / "p.txt").write_text(prods_txt, encoding="utf-8")
     a.LOG = tmp_path / "log.txt"
     sent = []
     n = a.jeden_przebieg({"MIN_ZYSK": "300"}, a.wczytaj_produkty(tmp_path / "p.txt"), set(),
                          fetch=lambda u: RSS, send=lambda c, t: sent.append(t),
-                         kategorie=a.wczytaj_kategorie())
+                         kategorie=a.wczytaj_kategorie(KAT))
     assert n == len(sent)
     return sent, (tmp_path / "log.txt").read_text()
 
@@ -40,3 +42,8 @@ def test_reference_price():
 
 def test_parse_zl():
     assert a.parse_zl("tylko 2 999,50 zł!") == 2999.5 and a.parse_zl("1699zł") == 1699
+
+def test_real_categories_file():
+    szukaj, pomin = a.wczytaj_kategorie()
+    assert "iphone 16 pro" in szukaj and "hulajnoga elektryczna" in szukaj and "galaxy s25" in szukaj
+    assert "icloud" in pomin and "xiaomi" not in szukaj

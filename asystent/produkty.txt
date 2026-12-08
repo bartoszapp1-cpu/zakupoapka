@@ -1,6 +1,11 @@
-# (OPCJONALNIE) KONKRETNE MODELE, KTÓRE ZNASZ – jeden w linii. Asystent i tak sam szuka w kategorie.txt.
-# Tu możesz dopisać modele, dla których znasz realną cenę odsprzedaży na OLX – wtedy wycena jest dokładniejsza.
+# (OPCJONALNIE) KONKRETNE MODELE – jeden w linii. Asystent i tak sam szuka według kategorie.txt.
+# Wpisz tu model, gdy SAM sprawdzisz na OLX, za ile realnie się sprzedaje – wtedy wycena jest dokładniejsza.
 #
 # Format:  nazwa | cena maksymalna | za ile sprzedasz na OLX | pomiń słowa
-# Przykład (usuń # na początku linii, żeby włączyć):
-# iPhone 15 128GB | 2600 | 3300 | etui, szkło
+# Przykłady to SZACUNKI z grudnia 2026 – zanim usuniesz #, sprawdź ceny na OLX (zakładka "zakończone"/podobne ogłoszenia):
+# iPhone 15 Pro 256GB | 2500 | 3000 | etui, szkło, icloud
+# iPhone 16 Pro 256GB | 3300 | 3900 | etui, szkło, icloud
+# MacBook Air M2 | 2600 | 3200 | etui, folia
+# MacBook Air M3 | 3300 | 3900 | etui, folia
+# Apple Watch Ultra 2 | 2200 | 2700 | pasek
+# Osmo Pocket 3 | 1500 | 1900 | uchwyt

@@ -1,7 +1,10 @@
 # CO ASYSTENT SAM WYSZUKUJE – słowa po przecinku. Możesz dopisywać i usuwać.
-# Alert przyjdzie tylko, gdy po wszystkich kosztach i podatku zarobisz co najmniej MIN_ZYSK (ustawienia.txt).
-telefony: iphone, samsung galaxy, galaxy s24, galaxy s25, galaxy z, pixel, xiaomi, redmi, poco, oneplus, motorola edge, smartfon
-laptopy: laptop, macbook, thinkpad, notebook, ultrabook, zenbook, vivobook, ideapad, legion, rog, surface
-akcesoria i mała elektronika: ipad, tablet, airpods, sluchawki, apple watch, smartwatch, galaxy watch, garmin, kindle, nintendo switch, steam deck, gopro, dji, aparat, obiektyw, dysk ssd, karta graficzna
-# Promocje z tymi słowami są pomijane (części i drobiazgi, które nie dadzą 300 zł zysku)
-pomin: etui, szklo, folia, kabel, pasek, case, obudowa, uchwyt, naklejka, czesci, uszkodzony, wymiana, abonament, ratalnie
+# Alert przyjdzie tylko, gdy po wszystkich kosztach i podatku zarobisz co najmniej MIN_ZYSK (ustawienia.txt)
+# i co najmniej 20% na zainwestowanych pieniądzach. W praktyce to promocje rzędu -35% i więcej.
+apple: iphone 15 pro, iphone 16 pro, iphone 17, macbook air, macbook pro, apple watch ultra, ipad pro, ipad air
+android (tylko flagowce, alert wyłącznie przy bardzo dużej przecenie): galaxy s25, galaxy s26, galaxy z fold, galaxy z flip, pixel 9 pro, pixel 10
+dji i konsole: osmo pocket, dji mini, dji osmo, steam deck, switch 2, ps5 pro
+hulajnogi: hulajnoga elektryczna, segway, ninebot
+inne dobrze schodzace: lego, dyson airwrap
+# Promocje z tymi słowami są pomijane (części, drobiazgi, ryzyko podróbki lub blokady)
+pomin: etui, szklo, folia, kabel, pasek, case, obudowa, uchwyt, naklejka, czesci, na czesci, uszkodzony, pekniety, wymiana, abonament, ratalnie, icloud, blokada, simlock, replika, kopia, 1:1, zamiennik, ladowarka, bateria, opona, detka
